@@ -307,8 +307,11 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
     return @[[[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.screenPoint
                                                       offset:FBMillisToSeconds(self.offset + self.duration)]];
   }
-  [eventPath moveToPoint:self.atPosition.screenPoint
-                atOffset:FBMillisToSeconds(self.offset + self.duration)];
+
+  XCPointerEvent *previousEvent = eventPath.pointerEvents.lastObject;
+  if (previousEvent.eventType != 3) {
+    [eventPath moveToPoint:self.atPosition.screenPoint atOffset:FBMillisToSeconds(self.offset + self.duration)];
+  }
   return @[];
 }
 
