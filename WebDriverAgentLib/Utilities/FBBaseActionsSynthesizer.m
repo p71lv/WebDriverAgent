@@ -13,6 +13,7 @@
 #import "FBMacros.h"
 #import "FBMathUtils.h"
 #import "FBXCElementSnapshotWrapper+Helpers.h"
+#import "FBW3CActionsSynthesizer.h"
 #import "XCUIApplication+FBHelpers.h"
 #import "XCUIElement.h"
 #import "XCUIElement+FBIsVisible.h"
@@ -112,21 +113,28 @@
   XCPointerEventPath *previousEventPath = nil;
   XCPointerEventPath *currentEventPath = nil;
   NSUInteger index = 0;
+  bool firstPointerDown = false;
   for (FBBaseActionItem *item in self.items.copy) {
-    NSArray<XCPointerEventPath *> *currentEventPaths = [item addToEventPath:currentEventPath
-                                                                   allItems:self.items.copy
-                                                           currentItemIndex:index++
-                                                                      error:error];
-    if (currentEventPaths == nil) {
-      return nil;
+    
+    if ([item isKindOfClass:FBPointerDownItem.class]) {
+      firstPointerDown = true;
     }
-
-    currentEventPath = currentEventPaths.lastObject;
-    if (nil == currentEventPath) {
-      currentEventPath = previousEventPath;
-    } else if (currentEventPath != previousEventPath) {
-      [result addObjectsFromArray:currentEventPaths];
-      previousEventPath = currentEventPath;
+    if (firstPointerDown) {
+      NSArray<XCPointerEventPath *> *currentEventPaths = [item addToEventPath:currentEventPath
+                                                                     allItems:self.items.copy
+                                                             currentItemIndex:index++
+                                                                        error:error];
+      if (currentEventPaths == nil) {
+        return nil;
+      }
+      
+      currentEventPath = currentEventPaths.lastObject;
+      if (nil == currentEventPath) {
+        currentEventPath = previousEventPath;
+      } else if (currentEventPath != previousEventPath) {
+        [result addObjectsFromArray:currentEventPaths];
+        previousEventPath = currentEventPath;
+      }
     }
   }
   return result.copy;

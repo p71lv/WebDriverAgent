@@ -64,27 +64,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 
 #if !TARGET_OS_TV
-@interface FBW3CGestureItem : FBBaseGestureItem
 
-@property (nullable, readonly, nonatomic) FBBaseGestureItem *previousItem;
-
-@end
-
-@interface FBPointerDownItem : FBW3CGestureItem
-@property (nullable, readonly, nonatomic) NSNumber *pressure;
-@end
-
-@interface FBPointerMoveItem : FBW3CGestureItem
-
-@end
-
-@interface FBPointerUpItem : FBW3CGestureItem
-
-@end
-
-@interface FBPointerPauseItem : FBW3CGestureItem
-
-@end
 
 
 @interface FBW3CKeyItem : FBBaseActionItem
