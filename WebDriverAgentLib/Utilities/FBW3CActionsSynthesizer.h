@@ -14,6 +14,29 @@ NS_ASSUME_NONNULL_BEGIN
 @interface FBW3CActionsSynthesizer : FBBaseActionsSynthesizer
 
 @end
+@interface FBW3CGestureItem : FBBaseGestureItem
+
+@property (nullable, readonly, nonatomic) FBBaseGestureItem *previousItem;
+
+@end
+
+
+@interface FBPointerDownItem : FBW3CGestureItem
+@property (nullable, readonly, nonatomic) NSNumber *pressure;
+@end
+
+@interface FBPointerMoveItem : FBW3CGestureItem
+
+@end
+
+@interface FBPointerUpItem : FBW3CGestureItem
+
+@end
+
+@interface FBPointerPauseItem : FBW3CGestureItem
+
+@end
 #endif
+
 
 NS_ASSUME_NONNULL_END
