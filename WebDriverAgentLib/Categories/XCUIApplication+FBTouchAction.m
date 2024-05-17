@@ -38,9 +38,12 @@
                                 elementCache:(FBElementCache *)elementCache
                                        error:(NSError **)error
 {
+  UIInterfaceOrientation orientation = self.interfaceOrientation;
+  CGSize screenSize = self.frame.size;
   FBBaseActionsSynthesizer *synthesizer = [[synthesizerType alloc] initWithActions:actions
                                                                     forApplication:self
                                                                       elementCache:elementCache
+                                                            
                                                                              error:error];
   if (nil == synthesizer) {
     return NO;
