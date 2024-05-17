@@ -100,6 +100,8 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
                                 application:(XCUIApplication *)application
                                previousItem:(nullable FBBaseGestureItem *)previousItem
                                      offset:(double)offset
+                                 screenSize:(CGSize) screenSize
+                                orientation:(UIInterfaceOrientation) orientation
                                       error:(NSError **)error
 {
   self = [super init];
@@ -107,13 +109,15 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
     self.actionItem = actionItem;
     self.application = application;
     self.offset = offset;
+    self.screenSize = screenSize;
+    self.orientation = orientation;
     _previousItem = previousItem;
     NSNumber *durationObj = FBOptDuration(actionItem, @0, error);
     if (nil == durationObj) {
       return nil;
     }
     self.duration = durationObj.doubleValue;
-    XCUICoordinate *position = [self positionWithError:error];
+    FBCoordinate *position = [self positionWithError:error];
     if (nil == position) {
       return nil;
     }
@@ -122,7 +126,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
   return self;
 }
 
-- (nullable XCUICoordinate *)positionWithError:(NSError **)error
+- (nullable FBCoordinate *)positionWithError:(NSError **)error
 {
   if (nil == self.previousItem) {
     NSString *errorDescription = [NSString stringWithFormat:@"The '%@' action item must be preceded by %@ item", self.actionItem, FB_ACTION_ITEM_TYPE_POINTER_MOVE];
@@ -134,7 +138,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
   return self.previousItem.atPosition;
 }
 
-- (nullable XCUICoordinate *)hitpointWithElement:(nullable XCUIElement *)element
+- (nullable FBCoordinate *)hitpointWithElement:(nullable XCUIElement *)element
                                   positionOffset:(nullable NSValue *)positionOffset
                                            error:(NSError **)error
 {
@@ -156,7 +160,8 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
   // W3C standard requires that relative element coordinates start at the center of the element's rectangle
   CGVector offset = CGVectorMake(positionOffset.CGPointValue.x, positionOffset.CGPointValue.y);
   // TODO: Shall we throw an exception if hitPoint is out of the element frame?
-  return [[element coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)] coordinateWithOffset:offset];
+  XCUICoordinate* coordinate = [[element coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)] coordinateWithOffset:offset];
+  return [[FBCoordinate alloc] init:coordinate forElement:element atOffset:offset screenSize:self.screenSize orientation:self.orientation];
 }
 
 @end
@@ -167,9 +172,13 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
                                 application:(XCUIApplication *)application
                                previousItem:(nullable FBW3CGestureItem *)previousItem
                                      offset:(double)offset
+                                 screenSize:(CGSize) screenSize
+                                orientation:(UIInterfaceOrientation) orientation
                                       error:(NSError **)error
 {
-  self = [super initWithActionItem:actionItem application:application previousItem:previousItem offset:offset error:error];
+  //CGSize screenSize = application.frame.size;
+  //UIInterfaceOrientation orientation = application.interfaceOrientation;
+  self = [super initWithActionItem:actionItem application:application previousItem:previousItem offset:offset screenSize:screenSize orientation:orientation error:error];
   if (self) {
     _pressure = [actionItem objectForKey:FB_ACTION_ITEM_KEY_PRESSURE];
   }
@@ -220,7 +229,7 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
 @implementation FBPointerMoveItem
 
-- (nullable XCUICoordinate *)positionWithError:(NSError **)error
+- (nullable FBCoordinate *)positionWithError:(NSError **)error
 {
   static NSArray<NSString *> *supportedOriginTypes;
   static dispatch_once_t onceToken;
@@ -268,9 +277,11 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
     }
     return nil;
   }
-  XCUICoordinate *recentPosition = self.previousItem.atPosition;
+  XCUICoordinate *recentPosition = self.previousItem.atPosition.coordinate;
   CGVector offsetRelativeToRecentPosition = (nil == x && nil == y) ? CGVectorMake(0, 0) : CGVectorMake(x.floatValue, y.floatValue);
-  return [recentPosition coordinateWithOffset:offsetRelativeToRecentPosition];
+  CGVector offset = CGVectorMake(self.previousItem.atPosition.offset.dx + offsetRelativeToRecentPosition.dx, self.previousItem.atPosition.offset.dy + offsetRelativeToRecentPosition.dy);
+  XCUICoordinate* coordinate = [recentPosition coordinateWithOffset:offsetRelativeToRecentPosition];
+  return [[FBCoordinate alloc] init:coordinate forElement:self.previousItem.atPosition.element atOffset:offset screenSize:self.screenSize orientation:self.orientation];
 }
 
 + (NSString *)actionName
@@ -763,6 +774,10 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
 
   FBW3CGestureItemsChain *chain = [[FBW3CGestureItemsChain alloc] init];
   NSArray<NSDictionary<NSString *, id> *> *processedItems = [self preprocessedActionItemsWith:actionItems];
+  
+  CGSize screenSize = self.application.frame.size;
+  UIInterfaceOrientation orientation = self.application.interfaceOrientation;
+  
   for (NSDictionary<NSString *, id> *actionItem in processedItems) {
     id actionItemType = [actionItem objectForKey:FB_ACTION_ITEM_KEY_TYPE];
     if (![actionItemType isKindOfClass:NSString.class]) {
@@ -781,8 +796,10 @@ static NSString *const FB_KEY_ACTIONS = @"actions";
       }
       return nil;
     }
+    
 
-    FBW3CGestureItem *gestureItem = [[gestureItemClass alloc] initWithActionItem:actionItem application:self.application previousItem:[chain.items lastObject] offset:chain.durationOffset error:error];
+
+    FBW3CGestureItem *gestureItem = [[gestureItemClass alloc] initWithActionItem:actionItem application:self.application previousItem:[chain.items lastObject] offset:chain.durationOffset screenSize:screenSize orientation:orientation error:error];
     if (nil == gestureItem) {
       return nil;
     }
