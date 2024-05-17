@@ -48,10 +48,25 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 
+@interface FBCoordinate : NSObject
+
+/*! Raw actions chain received from request's JSON */
+@property (readonly, nonatomic, nullable) XCUICoordinate *coordinate;
+/*! Current application instance */
+@property (readonly, nonatomic, nullable) XCUIElement *element;
+/*! Current elements cache */
+@property (readonly, nonatomic) CGVector offset;
+
+- (instancetype)init:(XCUICoordinate* _Nullable) coordinate forElement:(XCUIElement* _Nullable) element atOffset:(CGVector) offset;
+- (CGPoint)screenPoint;
+
+@end
+
+
 @interface FBBaseGestureItem : FBBaseActionItem
 
 /*! Absolute position on the screen where the gesure should be performed */
-@property (nonatomic) XCUICoordinate *atPosition;
+@property (nonatomic) FBCoordinate *atPosition;
 /*! Gesture duration in milliseconds */
 @property (nonatomic) double duration;
 
@@ -63,7 +78,7 @@ NS_ASSUME_NONNULL_BEGIN
  @param error If there is an error, upon return contains an NSError object that describes the problem
  @return Adbsolute gesture position on the screen or nil if the calculation fails (for example, the element is invisible)
  */
-- (nullable XCUICoordinate *)hitpointWithElement:(nullable XCUIElement *)element
+- (nullable FBCoordinate *)hitpointWithElement:(nullable XCUIElement *)element
                                   positionOffset:(nullable NSValue *)positionOffset
                                            error:(NSError **)error;
 
@@ -127,6 +142,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable XCSynthesizedEventRecord *)synthesizeWithError:(NSError **)error;
 
 @end
+
+
+
+
 #endif
 
 NS_ASSUME_NONNULL_END

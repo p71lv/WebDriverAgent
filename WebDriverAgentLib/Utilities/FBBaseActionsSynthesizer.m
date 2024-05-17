@@ -45,21 +45,26 @@
 
 @implementation FBBaseGestureItem
 
-- (nullable XCUICoordinate *)hitpointWithElement:(nullable XCUIElement *)element
+- (nullable FBCoordinate *)hitpointWithElement:(nullable XCUIElement *)element
                                   positionOffset:(nullable NSValue *)positionOffset
                                            error:(NSError **)error
 {
   if (nil == element) {
     CGVector offset = CGVectorMake(positionOffset.CGPointValue.x, positionOffset.CGPointValue.y);
     // Only absolute offset is defined
-    return [[self.application coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
+    XCUICoordinate* coordinate = [[self.application coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
+    return [[FBCoordinate alloc] init:coordinate forElement:nil atOffset:offset];
+    //return [[self.application coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
   }
 
   // The offset relative to the element is defined
   if (nil == positionOffset) {
     if (element.hittable) {
       // short circuit element hitpoint
-      return element.hitPointCoordinate;
+      XCUICoordinate* coordinate = element.hitPointCoordinate;
+      CGVector offset = CGVectorMake(-1, -1);
+      return [[FBCoordinate alloc] init:coordinate forElement:element atOffset:offset];
+      //return element.hitPointCoordinate;
     }
     [FBLogger logFmt:@"Will use the frame of '%@' for hit point calculation instead", element.debugDescription];
   }
@@ -73,12 +78,17 @@
     return nil;
   }
   if (nil == positionOffset) {
-    return [element coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)];
+    CGVector offset = CGVectorMake(0.5, 0.5);
+    XCUICoordinate* coordinate = [element coordinateWithNormalizedOffset:offset];
+    return [[FBCoordinate alloc] init:coordinate forElement:element atOffset:offset];
+    //return [element coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)];
   }
 
   CGVector offset = CGVectorMake(positionOffset.CGPointValue.x, positionOffset.CGPointValue.y);
+  XCUICoordinate* coordinate = [[element coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
   // TODO: Shall we throw an exception if hitPoint is out of the element frame?
-  return [[element coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
+  return [[FBCoordinate alloc] init:coordinate forElement:element atOffset:offset];
+  //return [[element coordinateWithNormalizedOffset:CGVectorMake(0, 0)] coordinateWithOffset:offset];
 }
 
 @end
@@ -171,4 +181,29 @@
 }
 
 @end
+
+@implementation FBCoordinate
+
+- (instancetype)init:(XCUICoordinate *) coordinate
+          forElement:(XCUIElement *) element
+            atOffset:(CGVector) offset
+{
+  self = [super init];
+  if (self) {
+    _coordinate = coordinate;
+    _element = element;
+    _offset = offset;
+  }
+  return self;
+}
+
+- (CGPoint) screenPoint
+{
+  CGPoint point = CGPointMake(768 - _offset.dy, _offset.dx);
+  return point;
+  //return _coordinate.screenPoint;
+}
+
+@end
+
 #endif

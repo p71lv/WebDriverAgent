@@ -80,7 +80,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
 
 - (nullable instancetype)initWithActionItem:(NSDictionary<NSString *, id> *)item
                                 application:(XCUIApplication *)application
-                                 atPosition:(nullable XCUICoordinate *)atPosition
+                                 atPosition:(nullable FBCoordinate *)atPosition
                                      offset:(double)offset
                                       error:(NSError **)error
 {
@@ -93,7 +93,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
     if (nil != atPosition) {
       self.atPosition = (id) atPosition;
     } else {
-      XCUICoordinate *result = [self coordinatesWithOptions:options error:error];
+      FBCoordinate *result = [self coordinatesWithOptions:options error:error];
       if (nil == result) {
         return nil;
       }
@@ -124,7 +124,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
     0.0;
 }
 
-- (nullable XCUICoordinate *)coordinatesWithOptions:(nullable NSDictionary<NSString *, id> *)options
+- (nullable FBCoordinate *)coordinatesWithOptions:(nullable NSDictionary<NSString *, id> *)options
                                               error:(NSError **)error
 {
   if (![options isKindOfClass:NSDictionary.class]) {
@@ -170,7 +170,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
   NSTimeInterval currentOffset = FBMillisToSeconds(self.offset);
   NSMutableArray<XCPointerEventPath *> *result = [NSMutableArray array];
   XCPointerEventPath *currentPath = [[XCPointerEventPath alloc]
-                                     initForTouchAtPoint:self.atPosition.screenPoint
+                                     initForTouchAtPoint:self.atPosition.coordinate.screenPoint
                                      offset:currentOffset];
   [result addObject:currentPath];
   currentOffset += FBMillisToSeconds(FB_TAP_DURATION_MS);
@@ -181,7 +181,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
     NSNumber *tapCount = [options objectForKey:FB_OPTION_COUNT] ?: @1;
     for (NSInteger times = 1; times < tapCount.integerValue; ++times) {
       currentOffset += FBMillisToSeconds(FB_INTERTAP_MIN_DURATION_MS);
-      XCPointerEventPath *nextPath = [[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.screenPoint
+      XCPointerEventPath *nextPath = [[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.coordinate.screenPoint
                                                                               offset:currentOffset];
       [result addObject:nextPath];
       currentOffset += FBMillisToSeconds(FB_TAP_DURATION_MS);
@@ -206,7 +206,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
 
 - (nullable instancetype)initWithActionItem:(NSDictionary<NSString *, id> *)item
                                 application:(XCUIApplication *)application
-                                 atPosition:(nullable XCUICoordinate *)atPosition
+                                 atPosition:(nullable FBCoordinate *)atPosition
                                      offset:(double)offset
                                       error:(NSError **)error
 {
@@ -241,7 +241,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
                                             error:(NSError **)error
 {
   XCPointerEventPath *result = [[XCPointerEventPath alloc]
-                                initForTouchAtPoint:self.atPosition.screenPoint
+                                initForTouchAtPoint:self.atPosition.coordinate.screenPoint
                                 offset:FBMillisToSeconds(self.offset)];
   if (nil != self.pressure && nil != result.pointerEvents.lastObject) {
     XCPointerEvent *pointerEvent = (XCPointerEvent *)result.pointerEvents.lastObject;
@@ -274,7 +274,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
                                  currentItemIndex:(NSUInteger)currentItemIndex
                                             error:(NSError **)error
 {
-  return @[[[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.screenPoint
+  return @[[[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.coordinate.screenPoint
                                                     offset:FBMillisToSeconds(self.offset)]];
 }
 
@@ -314,7 +314,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
     }
   }
   NSTimeInterval currentOffset = FBMillisToSeconds(self.offset + self.duration);
-  XCPointerEventPath *result = [[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.screenPoint
+  XCPointerEventPath *result = [[XCPointerEventPath alloc] initForTouchAtPoint:self.atPosition.coordinate.screenPoint
                                                                         offset:currentOffset];
   if (currentItemIndex == allItems.count - 1) {
     [result liftUpAtOffset:currentOffset];
@@ -356,7 +356,7 @@ static const double FB_LONG_TAP_DURATION_MS = 600.0;
     return nil;
   }
 
-  [eventPath moveToPoint:self.atPosition.screenPoint
+  [eventPath moveToPoint:self.atPosition.coordinate.screenPoint
                 atOffset:FBMillisToSeconds(self.offset)];
   return @[];
 }
